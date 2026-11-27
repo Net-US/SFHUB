@@ -16,6 +16,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="csrf-token" content="{{ csrf_token() }}">
+
     <title>@yield('title', 'Dashboard | Student-Freelancer Hub')</title>
 
     <!-- Favicon -->
@@ -685,7 +686,7 @@
     @stack('modals')
 
     {{-- ═══════════════════════════════════════════════════════════════════════ --}}
-    {{-- MODAL KONFIRMASI HAPUS (User-Friendly) --}}
+    {{-- MODAL KONFIRMASI HAPUS --}}
     {{-- ═══════════════════════════════════════════════════════════════════════ --}}
     <div id="modal-confirm-delete"
         class="fixed inset-0 bg-black/50 backdrop-blur-sm z-[9999] hidden items-center justify-center p-4 flex">

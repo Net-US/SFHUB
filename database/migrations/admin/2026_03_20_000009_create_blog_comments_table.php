@@ -24,19 +24,10 @@ return new class extends Migration
             $table->index('user_id');
             $table->index('parent_id');
         });
-
-        // Add comments count to blog posts
-        Schema::table('blog_posts', function (Blueprint $table) {
-            $table->integer('comments_count')->default(0)->after('views');
-        });
     }
 
     public function down(): void
     {
         Schema::dropIfExists('blog_comments');
-        
-        Schema::table('blog_posts', function (Blueprint $table) {
-            $table->dropColumn('comments_count');
-        });
     }
 };

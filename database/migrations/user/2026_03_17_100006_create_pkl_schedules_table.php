@@ -14,7 +14,7 @@ return new class extends Migration
             $table->string('day'); // Senin, Selasa, etc.
             $table->time('start_time')->nullable();
             $table->time('end_time')->nullable();
-            $table->enum('type', ['full', 'half', 'off'])->default('full');
+            $table->enum('type', ['full', 'half', 'off', 'split'])->default('full');
             $table->string('notes')->nullable();
             $table->timestamps();
 

@@ -19,6 +19,7 @@ return new class extends Migration
             $table->enum('status', ['draft', 'published', 'archived'])->default('draft');
             $table->timestamp('published_at')->nullable();
             $table->integer('views')->default(0);
+            $table->integer('comments_count')->default(0);
             $table->timestamps();
 
             $table->index(['status', 'published_at']);

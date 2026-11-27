@@ -788,6 +788,7 @@
                         @endif
                         <div class="divider">...</div>
                         <form method="POST" action="{{ route('register') }}" id="register-form">
+                            @csrf
                             {{-- Plan Selection --}}
                             <div class="form-group">
                                 <label class="form-label">Pilih Paket</label>

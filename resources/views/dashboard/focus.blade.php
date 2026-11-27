@@ -1,5 +1,5 @@
 {{-- resources/views/dashboard/focus.blade.php --}}
-@extends('layouts.app-dashboard')
+@extends('layouts.app-dashboard-user')
 @section('title', 'Focus Today | StudentHub')
 @section('page-title', 'Focus Today')
 

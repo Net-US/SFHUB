@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="id" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Focus Today | StudentHub Template</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        stone: { 850: "#1f1f1f" },
+                    },
+                },
+            },
+        };
+    </script>
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+
+    <style>
+        body { font-family: "Inter", sans-serif; }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #d6d3d1; border-radius: 4px; }
+        .dark ::-webkit-scrollbar-thumb { background: #4b5563; }
+
+        @keyframes fadeUp { from { opacity: 0; transform: translateY(14px) } to { opacity: 1; transform: translateY(0) } }
+        @keyframes slideNow { from { opacity: 0; transform: translateY(-8px) } to { opacity: 1; transform: translateY(0) } }
+        @keyframes pulseNow { 0%, 100% { box-shadow: 0 0 0 0 rgba(249, 115, 22, .5) } 50% { box-shadow: 0 0 0 8px rgba(249, 115, 22, 0) } }
+        .fade-up { animation: fadeUp .4s ease-out both }
+
+        /* ── Gantt Timeline Styles ── */
+        .gantt-wrap { overflow-x: auto; padding-bottom: 6px }
+        .gantt-grid { min-width: 760px; position: relative }
+        .gantt-row { display: flex; align-items: center; height: 44px; position: relative }
+        .gantt-row+.gantt-row { border-top: 1px solid #f5f5f4 }
+        .dark .gantt-row+.gantt-row { border-color: #292524 }
+        .gantt-label { width: 130px; flex-shrink: 0; font-size: 11px; font-weight: 600; color: #78716c; padding-right: 10px; text-align: right; white-space: nowrap }
+        .dark .gantt-label { color: #a8a29e }
+        .gantt-track { flex: 1; position: relative; height: 100%; display: flex; align-items: center }
+        .gantt-hour-grid { position: absolute; inset: 0; display: flex; pointer-events: none }
+        .gantt-hour-cell { flex: 1; border-right: 1px dashed #e7e5e480 }
+        .dark .gantt-hour-cell { border-color: #29252430 }
+
+        .gantt-block {
+            position: absolute; height: 30px; border-radius: 8px; display: flex; align-items: center;
+            padding: 0 10px; font-size: 11px; font-weight: 700; color: #fff; white-space: nowrap;
+            overflow: hidden; cursor: pointer; transition: opacity .15s, transform .12s;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, .12)
+        }
+        .gantt-block.active { box-shadow: 0 0 0 2.5px white, 0 0 0 4.5px currentColor, 0 4px 12px rgba(0, 0, 0, .2) }
+        .gantt-block.suggested { border: 2px dashed rgba(255, 255, 255, .5); opacity: .8 }
+
+        .now-needle { position: absolute; top: 0; bottom: 0; width: 2.5px; background: linear-gradient(to bottom, #f97316, #ef4444); z-index: 20; border-radius: 2px; pointer-events: none }
+        .now-needle::before { content: ''; position: absolute; top: -5px; left: 50%; transform: translateX(-50%); width: 10px; height: 10px; border-radius: 50%; background: #f97316; border: 2px solid white; animation: pulseNow 2s ease-in-out infinite }
+        .now-label { position: absolute; top: -22px; transform: translateX(-50%); background: #f97316; color: #fff; font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 6px; white-space: nowrap; animation: slideNow .4s ease-out both }
+        .now-label::after { content: ''; position: absolute; top: 100%; left: 50%; transform: translateX(-50%); border: 4px solid transparent; border-top-color: #f97316 }
+
+        .gantt-header { display: flex; margin-left: 130px; min-width: calc(100% - 130px) }
+        .gantt-hour-lbl { flex: 1; text-align: center; font-size: 9px; color: #a8a29e; padding-bottom: 4px; border-right: 1px dashed #e7e5e440 }
+        .dark .gantt-hour-lbl { color: #57534e }
+
+        /* Countdown Cards */
+        .countdown-card { position: relative; transition: all 0.3s ease; }
+        .countdown-card:hover { box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3); }
+        .countdown-num { font-size: 1.5rem; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; font-family: monospace; }
+
+        /* Eisenhower Priority */
+        .priority-do { border-left: 3.5px solid #ef4444 }
+        .priority-schedule { border-left: 3.5px solid #3b82f6 }
+        .priority-delegate { border-left: 3.5px solid #f97316 }
+        .priority-eliminate { border-left: 3.5px solid #9ca3af }
+
+        /* Mobile Sidebar */
+        @media (max-width: 768px) {
+            #sidebar { position: fixed; transform: translateX(-100%); width: 85vw; z-index: 50; transition: transform 0.3s ease; }
+            #sidebar.mobile-open { transform: translateX(0); }
+            #sidebar-overlay.active { display: block; }
+        }
+    </style>
+</head>
+<body class="bg-stone-50 text-stone-800 dark:bg-stone-950 dark:text-stone-100 h-screen flex overflow-hidden transition-colors duration-300">
+
+    <!-- MAIN CONTENT -->
+    <main class="flex-1 flex flex-col h-full overflow-hidden relative">
+
+        <!-- SCROLLABLE CONTENT -->
+        <div class="flex-1 overflow-y-auto p-4 md:p-8 space-y-6">
+            <div class="fade-up space-y-5">
+
+
+                <!-- COUNTDOWNS -->
+                <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 mb-6">
+                    <!-- Thesis -->
+                    <div class="countdown-card bg-gradient-to-br from-stone-900 to-stone-950 rounded-2xl p-5 shadow-lg border border-orange-500/50 text-white relative overflow-hidden">
+                        <div class="absolute inset-0 opacity-10" style="background: radial-gradient(circle at 30% 40%, #f97316 0%, transparent 70%)"></div>
+                        <div class="relative z-10">
+                            <div class="flex items-start justify-between mb-4">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-10 h-10 rounded-xl flex items-center justify-center text-lg bg-orange-500/20 text-orange-400">
+                                        <i class="fa-solid fa-graduation-cap"></i>
+                                    </div>
+                                    <div class="flex-1 min-w-0">
+                                        <p class="text-xs text-stone-400 uppercase tracking-wide mb-0.5">Deadline Skripsi</p>
+                                        <h4 class="text-sm font-bold text-white truncate">Sidang Akhir Skripsi</h4>
+                                    </div>
+                                </div>
+                                <span class="px-2 py-1 bg-red-500 text-white text-[10px] font-bold rounded-full animate-pulse">URGENT</span>
+                            </div>
+                            <div class="grid grid-cols-4 gap-2 mb-3">
+                                <div class="text-center bg-white/5 rounded-xl p-2"><div class="countdown-num text-red-400" id="cd-days">12</div><div class="text-[10px] text-stone-500 uppercase">Hari</div></div>
+                                <div class="text-center bg-white/5 rounded-xl p-2"><div class="countdown-num text-red-400" id="cd-hours">05</div><div class="text-[10px] text-stone-500 uppercase">Jam</div></div>
+                                <div class="text-center bg-white/5 rounded-xl p-2"><div class="countdown-num text-red-400" id="cd-minutes">42</div><div class="text-[10px] text-stone-500 uppercase">Mnt</div></div>
+                                <div class="text-center bg-white/5 rounded-xl p-2"><div class="countdown-num text-red-400" id="cd-seconds">10</div><div class="text-[10px] text-stone-500 uppercase">Dtk</div></div>
+                            </div>
+                            <div class="text-center pt-3 border-t border-white/10 text-xs text-stone-400">Target: <span class="font-semibold text-white">Senin, 22 Juni 2026</span></div>
+                        </div>
+                    </div>
+                    <!-- Urgent Task -->
+                    <div class="countdown-card bg-gradient-to-br from-stone-900 to-stone-950 rounded-2xl p-5 shadow-lg border border-red-500/50 text-white relative overflow-hidden">
+                        <div class="absolute inset-0 opacity-10" style="background: radial-gradient(circle at 30% 40%, #ef4444 0%, transparent 70%)"></div>
+                        <div class="relative z-10">
+                            <div class="flex items-start justify-between mb-4">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-10 h-10 rounded-xl flex items-center justify-center text-lg bg-red-500/20 text-red-400">
+                                        <i class="fa-solid fa-briefcase"></i>
+                                    </div>
+                                    <div class="flex-1 min-w-0">
+                                        <p class="text-xs text-stone-400 uppercase tracking-wide mb-0.5">Tugas Mendesak</p>
+                                        <h4 class="text-sm font-bold text-white truncate">Final Project Client A</h4>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-4 gap-2 mb-3">
+                                <div class="text-center bg-white/5 rounded-xl p-2"><div class="countdown-num text-white">01</div><div class="text-[10px] text-stone-500 uppercase">Hari</div></div>
+                                <div class="text-center bg-white/5 rounded-xl p-2"><div class="countdown-num text-white">08</div><div class="text-[10px] text-stone-500 uppercase">Jam</div></div>
+                                <div class="text-center bg-white/5 rounded-xl p-2"><div class="countdown-num text-white">15</div><div class="text-[10px] text-stone-500 uppercase">Mnt</div></div>
+                                <div class="text-center bg-white/5 rounded-xl p-2"><div class="countdown-num text-white">30</div><div class="text-[10px] text-stone-500 uppercase">Dtk</div></div>
+                            </div>
+                            <div class="text-center pt-3 border-t border-white/10 text-xs text-stone-400">Target: <span class="font-semibold text-white">Besok, 11:00 WIB</span></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SMART TIMELINE -->
+                <div class="bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-sm overflow-hidden">
+                    <div class="flex items-center justify-between px-6 py-4 border-b border-stone-100 dark:border-stone-800 flex-wrap gap-3">
+                        <div class="flex items-center gap-3">
+                            <div class="w-9 h-9 rounded-xl bg-orange-100 dark:bg-orange-900/30 flex items-center justify-center">
+                                <i class="fa-solid fa-timeline text-orange-500 text-sm"></i>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-stone-800 dark:text-white text-sm" id="timeline-title">Smart Timeline — Rabu, 10 Jun 2026</h3>
+                                <p class="text-[11px] text-stone-400">06:00–23:00 · Blok solid = jadwal tetap · <span class="border-b border-dashed border-stone-400">Garis putus</span> = saran tugas</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <button class="flex items-center gap-1.5 px-3 py-1.5 bg-stone-800 dark:bg-stone-700 hover:bg-stone-900 text-white text-xs font-medium rounded-xl transition-colors">
+                                <i class="fa-solid fa-plus text-[10px]"></i> Tugas
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="px-5 pt-4 pb-5">
+                        <div class="gantt-wrap" id="gantt-wrap-main">
+                            <div class="gantt-grid" id="gantt-grid-main">
+                                <div class="gantt-header" id="gantt-header-hours">
+                                    <!-- Hours generated by JS -->
+                                </div>
+                                <div id="gantt-rows-container">
+                                    <!-- Rows generated by JS -->
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Legend -->
+                        <div class="flex flex-wrap gap-4 mt-4">
+                            <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-[#10b981]"></span><span class="text-xs text-stone-500">PKL / Kerja</span></div>
+                            <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-[#3b82f6]"></span><span class="text-xs text-stone-500">Kuliah</span></div>
+                            <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-[#f97316]"></span><span class="text-xs text-stone-500">Skripsi</span></div>
+                            <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-[#8b5cf6]"></span><span class="text-xs text-stone-500">Freelance</span></div>
+                            <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-[#94a3b8]"></span><span class="text-xs text-stone-500">Personal</span></div>
+                            <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm border-2 border-dashed border-stone-400"></span><span class="text-xs text-stone-500">Saran</span></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // ── DATA CONFIG ──
+        const START_HOUR = 6;
+        const END_HOUR = 23;
+        const TIMELINE_HOURS = END_HOUR - START_HOUR;
+
+        const timelineData = [
+            { label: "Track Utama", blocks: [
+                { label: "Morning Prep", start: 6, end: 7.5, color: "#94a3b8", icon: "🌅" },
+                { label: "Deep Work", start: 19, end: 21, color: "#94a3b8", icon: "🧠", suggested: true },
+            ]},
+            { label: "Akademik", blocks: [
+                { label: "Kelas Audit", start: 16.5, end: 18.5, color: "#3b82f6", icon: "🎓" },
+                { label: "Skripsi Bab 4", start: 21, end: 22.5, color: "#f97316", icon: "📝" },
+            ]},
+            { label: "PKL / Kerja", blocks: [
+                { label: "Kantor PKL", start: 8, end: 12, color: "#10b981", icon: "💼" },
+                { label: "Meeting Team", start: 13, end: 14.5, color: "#10b981", icon: "👥" },
+                { label: "Review Laporan", start: 14.5, end: 16, color: "#10b981", icon: "💻" },
+            ]},
+            { label: "Freelance", blocks: [
+                { label: "Coding Project X", start: 20, end: 22, color: "#8b5cf6", icon: "⚡", suggested: true },
+            ]},
+            { label: "Personal", blocks: [
+                { label: "Lunch & Rest", start: 12, end: 13, color: "#f59e0b", icon: "🍱" },
+                { label: "Gym Session", start: 17, end: 18.5, color: "#94a3b8", icon: "🏋️" },
+                { label: "Reading", start: 22.5, end: 23, color: "#94a3b8", icon: "📖" },
+            ]},
+            { label: "Social", blocks: [
+                { label: "Dinner w/ Friends", start: 18.5, end: 20, color: "#ec4899", icon: "🍕", suggested: true },
+            ]}
+        ];
+
+        // ── CORE LOGIC ──
+        function initTimeline() {
+            const header = document.getElementById('gantt-header-hours');
+            const container = document.getElementById('gantt-rows-container');
+
+            // Header Hours
+            header.innerHTML = '';
+            for(let h=START_HOUR; h<=END_HOUR; h++) {
+                header.innerHTML += `<div class="gantt-hour-lbl">${String(h).padStart(2, '0')}</div>`;
+            }
+
+            // Rows
+            container.innerHTML = '';
+            timelineData.forEach((row, idx) => {
+                const rowEl = document.createElement('div');
+                rowEl.className = 'gantt-row';
+
+                let blocksHtml = '';
+                row.blocks.forEach(b => {
+                    const left = ((b.start - START_HOUR) / TIMELINE_HOURS) * 100;
+                    const width = ((b.end - b.start) / TIMELINE_HOURS) * 100;
+                    blocksHtml += `
+                        <div class="gantt-block ${b.suggested ? 'suggested' : ''}"
+                             style="left:${left}%; width:${width}%; background:${b.color}"
+                             title="${b.label}">
+                            <span class="truncate">${b.icon} ${b.label}</span>
+                        </div>
+                    `;
+                });
+
+                rowEl.innerHTML = `
+                    <div class="gantt-label">${row.label}</div>
+                    <div class="gantt-track">
+                        <div class="gantt-hour-grid">${Array(TIMELINE_HOURS).fill('<div class="gantt-hour-cell"></div>').join('')}</div>
+                        ${blocksHtml}
+                        ${idx === 0 ? '<div id="now-needle" class="now-needle"><div id="now-label" class="now-label">14:30</div></div>' : ''}
+                    </div>
+                `;
+                container.appendChild(rowEl);
+            });
+
+            updateLive();
+        }
+
+        function updateLive() {
+            const now = new Date();
+            const h = now.getHours();
+            const m = now.getMinutes();
+            const dec = h + (m / 60);
+            const timeStr = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+
+            // Update Clocks
+            document.getElementById('live-clock').textContent = timeStr;
+            document.getElementById('live-clock-small').textContent = timeStr;
+            const nl = document.getElementById('now-label');
+            if(nl) nl.textContent = timeStr;
+
+            // Update Needle
+            const needle = document.getElementById('now-needle');
+            if(needle) {
+                const pct = Math.max(0, Math.min(100, ((dec - START_HOUR) / TIMELINE_HOURS) * 100));
+                needle.style.left = pct + '%';
+                needle.style.height = document.getElementById('gantt-grid-main').offsetHeight + 'px';
+            }
+
+            // Update Progress Bar (Simple logic: based on time passed from 6am to 11pm)
+            const prog = Math.max(0, Math.min(100, ((dec - 6) / 17) * 100));
+            document.getElementById('hero-progress-bar').style.width = prog + '%';
+            document.getElementById('hours-left').textContent = `${23 - h} jam tersisa hari ini`;
+
+            // Auto-scroll logic (first load)
+            if(!window.didScroll) {
+                const wrap = document.getElementById('gantt-wrap-main');
+                const pct = ((dec - START_HOUR) / TIMELINE_HOURS);
+                wrap.scrollLeft = (wrap.scrollWidth * pct) - (wrap.clientWidth / 2);
+                window.didScroll = true;
+            }
+        }
+
+        // ── UI HELPERS ──
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('mobile-open');
+            document.getElementById('sidebar-overlay').classList.toggle('hidden');
+            document.getElementById('sidebar-overlay').classList.toggle('active');
+        }
+
+        function toggleDarkMode() {
+            document.documentElement.classList.toggle('dark');
+            const icon = document.getElementById('theme-icon');
+            icon.classList.toggle('fa-moon');
+            icon.classList.toggle('fa-sun');
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            initTimeline();
+            setInterval(updateLive, 30000);
+
+            // Set Date
+            const opts = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' };
+            document.getElementById('current-date-full').textContent = new Date().toLocaleDateString('id-ID', opts);
+        });
+    </script>
+</body>
+</html>
