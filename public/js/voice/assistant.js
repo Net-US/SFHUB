@@ -260,7 +260,12 @@ export function mountAssistant(root, parser = ruleBasedParser) {
                     selection = { intent: partial.intent, args: { ...partial.args, account_id: partial.accounts[choice.index].id } };
                 }
             }
-            let command = selection || await interpretWithOllama(text) || await parser.parse(text, { ...partial, transactionId });
+            const deterministic = selection ? null : await parser.parse(text, { ...partial, transactionId });
+            // Confirmation must never queue behind a local LLM response. It is
+            // intentionally rule-based, exact, and still validated server-side.
+            const directIntents = ['confirm', 'cancel', 'hello', 'help', 'open'];
+            let command = selection || (directIntents.includes(deterministic.intent) ? deterministic : null)
+                || await interpretWithOllama(text) || deterministic;
             if (command.intent === 'unknown' && !draft && !partial) {
                 for (const alternative of alternatives.slice(1)) {
                     const candidate = await parser.parse(alternative, { transactionId });

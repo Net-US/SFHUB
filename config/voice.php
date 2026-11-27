@@ -7,6 +7,7 @@ return [
         // qwen2.5-coder:7b is already installed locally; use a smaller model by
         // setting OLLAMA_MODEL=qwen2.5:3b after its optional download completes.
         'model' => env('OLLAMA_MODEL', 'qwen2.5-coder:7b'),
-        'timeout' => (int) env('OLLAMA_TIMEOUT', 18),
+        // Voice feels broken when a local model blocks too long; rules take over.
+        'timeout' => (int) env('OLLAMA_TIMEOUT', 7),
     ],
 ];

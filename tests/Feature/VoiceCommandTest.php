@@ -21,7 +21,7 @@ class VoiceCommandTest extends TestCase
     {
         parent::setUp();
         $this->user = User::factory()->create();
-        $this->account = FinanceAccount::factory()->create(['user_id' => $this->user->id, 'name' => 'Tunai', 'balance' => 100000]);
+        $this->account = FinanceAccount::factory()->create(['user_id' => $this->user->id, 'name' => 'Tunai', 'type' => 'cash', 'balance' => 100000]);
     }
 
     private function preview(array $changes = [])

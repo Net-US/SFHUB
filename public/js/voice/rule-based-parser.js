@@ -98,8 +98,8 @@ export const ruleBasedParser = {
         const lower = text.toLowerCase();
         if (!text || /^(?:halo|hai|tes(?: suara| mikrofon)?|(?:apa(?:kah)? )?(?:kamu|anda|ei) (?:bisa )?(?:mendengar|dengar)(?: saya)?)$/.test(lower)) return { intent: 'hello' };
         if (/bantuan|contoh perintah|kata kunci|(?:apa|fitur|perintah).*(?:bisa|lakukan|tersedia|didukung)|bisa (?:ngapain|apa)|kemampuan/.test(lower)) return { intent: 'help' };
-        if (/^(?:ya(?:,?\s+(?:simpan|kirim|lanjutkan))?|simpan|kirim|konfirmasi)$/.test(lower)) return { intent: 'confirm' };
-        if (/^(?:batal|batalkan|jangan simpan|jangan kirim)$/.test(lower)) return { intent: 'cancel' };
+        if (/^(?:(?:ya\s+)?(?:simpan|kirim|konfirmasi|lanjutkan)\s*)+$/.test(lower)) return { intent: 'confirm' };
+        if (/^(?:(?:batal|batalkan|jangan simpan|jangan kirim)\s*)+$/.test(lower)) return { intent: 'cancel' };
         const nav = lower.match(/^(?:buka|tampilkan|tunjukkan)\s+(?:halaman\s+)?(keuangan|kalender|tracker|dasbor|dashboard|notifikasi)$/);
         if (nav) return { intent: 'open', args: { target: nav[1] } };
         if (/^kirim (?:bukti|ringkasan) transaksi(?: ini)? (?:ke|lewat) (?:email|surel)(?: saya)?$/.test(lower)) {

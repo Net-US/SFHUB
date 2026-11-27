@@ -73,7 +73,14 @@ PROMPT;
         foreach (['account', 'description', 'category'] as $key) {
             if (isset($args[$key])) $args[$key] = mb_substr(trim((string) $args[$key]), 0, 255);
         }
-        if (isset($args['names'])) $args['names'] = collect((array) $args['names'])->filter('is_string')->map(fn ($name) => mb_substr(trim($name), 0, 100))->filter()->values()->all();
+        if (isset($args['names'])) {
+            $args['names'] = collect((array) $args['names'])
+                ->filter(fn ($name) => is_string($name))
+                ->map(fn ($name) => mb_substr(trim($name), 0, 100))
+                ->filter()
+                ->values()
+                ->all();
+        }
         return ['intent' => $intent, 'args' => $args, 'source' => 'ollama'];
     }
 }
