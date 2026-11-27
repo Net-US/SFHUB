@@ -29,6 +29,7 @@ use App\Http\Controllers\PklController;
 use App\Http\Controllers\ProductivityController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SmartCalendarController;
+use App\Http\Controllers\VoiceCommandController;
 use Illuminate\Support\Facades\Route;
 
 
@@ -63,6 +64,12 @@ Route::middleware('guest')->group(function () {
 
 // Protected Routes (require authentication)
 Route::middleware('auth')->group(function () {
+    Route::prefix('voice/commands')->name('voice.')->middleware('throttle:60,1')->group(function () {
+        Route::post('/preview', [VoiceCommandController::class, 'preview'])->name('preview');
+        Route::post('/confirm', [VoiceCommandController::class, 'confirm'])->name('confirm');
+        Route::post('/cancel', [VoiceCommandController::class, 'cancel'])->name('cancel');
+    });
+
     // Buat transaksi Midtrans
     Route::post('/subscribe', [MidtransController::class, 'createTransaction'])->name('subscribe');
 

@@ -1232,6 +1232,9 @@
         })();
     </script>
 
+    @auth
+        <x-voice-assistant />
+    @endauth
     @stack('scripts')
 </body>
 

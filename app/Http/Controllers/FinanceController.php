@@ -8,6 +8,7 @@ use App\Models\SavingsGoal;
 use App\Models\Budget;
 use App\Models\InvestmentInstrument;
 use App\Models\PendingNeed;
+use App\Services\Finance\RecordTransaction;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -238,7 +239,7 @@ class FinanceController extends Controller
     // ─────────────────────────────────────────────────────────────
     // TRANSACTIONS
     // ─────────────────────────────────────────────────────────────
-    public function storeTransaction(Request $request)
+    public function storeTransaction(Request $request, RecordTransaction $recorder)
     {
         $data = $request->validate([
             'type'               => 'required|in:income,expense,transfer',
@@ -263,19 +264,7 @@ class FinanceController extends Controller
             $this->ownAccount((int) $data['to_account_id']);
         }
 
-        DB::transaction(function () use ($data) {
-            $data['user_id'] = Auth::id();
-            $data['fee']     = $data['fee'] ?? 0;
-
-            $transaction = Transaction::create($data);
-            $transaction->processBalance();
-
-            if ($data['type'] === 'expense' && !empty($data['category'])) {
-                Budget::where('user_id', Auth::id())
-                    ->active()->where('category', $data['category'])
-                    ->get()->each(fn($b) => $b->syncSpent());
-            }
-        });
+        $recorder->record(Auth::id(), $data);
 
         return response()->json(['success' => true, 'message' => 'Transaksi berhasil disimpan.']);
     }
