@@ -65,6 +65,7 @@ Route::middleware('guest')->group(function () {
 // Protected Routes (require authentication)
 Route::middleware('auth')->group(function () {
     Route::prefix('voice/commands')->name('voice.')->middleware('throttle:60,1')->group(function () {
+        Route::post('/interpret', [VoiceCommandController::class, 'interpret'])->name('interpret');
         Route::post('/preview', [VoiceCommandController::class, 'preview'])->name('preview');
         Route::post('/confirm', [VoiceCommandController::class, 'confirm'])->name('confirm');
         Route::post('/cancel', [VoiceCommandController::class, 'cancel'])->name('cancel');

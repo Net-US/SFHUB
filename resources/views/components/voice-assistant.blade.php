@@ -1,6 +1,6 @@
 <link rel="stylesheet" href="{{ asset('css/ei-assistant.css') }}">
 <aside id="voice-assistant" aria-label="EI, asisten suara" data-phase="idle"
-    data-preview="{{ route('voice.preview') }}" data-confirm="{{ route('voice.confirm') }}"
+    data-interpret="{{ route('voice.interpret') }}" data-preview="{{ route('voice.preview') }}" data-confirm="{{ route('voice.confirm') }}"
     data-cancel="{{ route('voice.cancel') }}" data-user="{{ auth()->id() }}"
     data-keuangan="{{ route('dashboard.finance') }}" data-kalender="{{ route('dashboard.smartcalendar') }}"
     data-tracker="{{ route('dashboard.tracker') }}" data-dashboard="{{ route('dashboard') }}">
@@ -14,7 +14,7 @@
                 <span class="ei-ring" aria-hidden="true"></span><span class="ei-core" aria-hidden="true">EI</span>
             </button>
             <p data-role="mic-status" role="status"></p>
-            <label><input type="checkbox" data-role="standby"> Siaga untuk “Halo EI”</label>
+            <label><input type="checkbox" data-role="standby"> Siaga mendengarkan perintah</label>
         </div>
         <div class="ei-conversation">
             <p data-role="transcript"></p>

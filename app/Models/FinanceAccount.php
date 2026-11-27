@@ -96,7 +96,7 @@ class FinanceAccount extends Model
 
     public function isLiquid(): bool
     {
-        return in_array($this->type, ['cash', 'bank', 'e-wallet']);
+        return in_array($this->type, ['cash', 'bank', 'e-wallet', 'ewallet']);
     }
 
     public function updateBalance(float $amount, string $type): void
@@ -113,7 +113,7 @@ class FinanceAccount extends Model
         return match ($this->type) {
             'cash'        => 'Cash / Tunai',
             'bank'        => 'Rekening Bank',
-            'e-wallet'    => 'E-Wallet',
+            'e-wallet', 'ewallet' => 'E-Wallet',
             'investment'  => 'Investasi',
             'receivable'  => 'Piutang',
             default       => ucfirst($this->type),
@@ -125,7 +125,7 @@ class FinanceAccount extends Model
         return match ($this->type) {
             'cash'       => 'fa-money-bill-wave',
             'bank'       => 'fa-building-columns',
-            'e-wallet'   => 'fa-mobile-screen-button',
+            'e-wallet', 'ewallet' => 'fa-mobile-screen-button',
             'investment' => 'fa-chart-line',
             'receivable' => 'fa-hand-holding-dollar',
             default      => 'fa-wallet',

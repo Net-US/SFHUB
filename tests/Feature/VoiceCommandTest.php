@@ -129,4 +129,46 @@ class VoiceCommandTest extends TestCase
         $this->assertEquals(500, $this->account->fresh()->balance);
         $this->assertDatabaseCount('transactions', 0);
     }
+
+    public function test_similar_account_names_can_be_resolved_without_guessing_between_close_matches(): void
+    {
+        $this->actingAs($this->user);
+        $account = FinanceAccount::factory()->create(['user_id' => $this->user->id, 'name' => 'Bank Jago']);
+        $preview = fn ($name) => $this->postJson(route('voice.preview'), [
+            'intent' => 'finance.set_balance', 'args' => ['account' => $name],
+        ])->assertOk();
+        $preview('bang jago')->assertJsonPath('status', 'need_amount')->assertJsonPath('account_id', $account->id);
+        $preview('jago')->assertJsonPath('account_id', $account->id);
+        FinanceAccount::factory()->create(['user_id' => $this->user->id, 'name' => 'Bank Jagoan']);
+        $preview('jag')->assertJsonPath('status', 'choose_account');
+    }
+
+    public function test_legacy_wallet_accounts_appear_in_both_dashboards_and_wallet_totals(): void
+    {
+        $this->actingAs($this->user);
+        FinanceAccount::factory()->create(['user_id' => $this->user->id, 'name' => 'Dompet Lama', 'type' => 'ewallet', 'balance' => 3200000]);
+        FinanceAccount::factory()->create(['user_id' => $this->user->id, 'name' => 'Dompet Baru', 'type' => 'e-wallet', 'balance' => 100000]);
+        $this->get(route('dashboard.assets'))->assertOk()->assertSee('Dompet Lama')->assertSee('Dompet Baru');
+        $this->get(route('dashboard.finance'))->assertOk()->assertSee('Dompet Lama')->assertSee('Dompet Baru');
+        $this->getJson(route('assets.summary'))->assertOk()->assertJsonPath('accounts.e_wallet', 3300000);
+        $this->postJson(route('voice.preview'), ['intent' => 'finance.balances', 'args' => ['details' => true]])
+            ->assertOk()->assertSee('Dompet Lama')->assertSee('Dompet Baru')->assertSee('Rp3.400.000');
+    }
+
+    public function test_account_names_ignore_separators_and_ambiguous_normalized_names_are_offered(): void
+    {
+        $this->actingAs($this->user);
+        $account = FinanceAccount::factory()->create(['user_id' => $this->user->id, 'name' => 'GoPay', 'type' => 'ewallet', 'balance' => 90000]);
+        $command = ['intent' => 'finance.set_balance', 'args' => ['account' => 'go-pay', 'amount' => 40000]];
+        $preview = $this->postJson(route('voice.preview'), $command)->assertOk()->assertJsonPath('status', 'preview');
+        $this->assertStringContainsString('GoPay', $preview->json('message'));
+        $this->assertStringContainsString('Rp40.000', $preview->json('message'));
+        $this->assertEquals(90000, $account->fresh()->balance);
+        $this->postJson(route('voice.confirm'), ['command_id' => $preview->json('command_id')])->assertJsonPath('status', 'balance_updated');
+        $this->assertEquals(40000, $account->fresh()->balance);
+        FinanceAccount::factory()->create(['user_id' => $this->user->id, 'name' => 'Go Pay', 'type' => 'e-wallet']);
+        $this->postJson(route('voice.preview'), $command)->assertJsonPath('status', 'choose_account')->assertJsonCount(2, 'accounts');
+        $list = $this->postJson(route('voice.preview'), ['intent' => 'finance.set_balance', 'args' => []])->json('accounts');
+        $this->assertStringStartsWith('Tunai', $list[0]['label']);
+    }
 }

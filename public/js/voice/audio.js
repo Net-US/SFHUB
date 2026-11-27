@@ -10,7 +10,7 @@ export function attachLevelMeter(root) {
         root.style.removeProperty('--signal');
     }
     if (Audio && navigator.mediaDevices?.getUserMedia) {
-        navigator.mediaDevices.getUserMedia({ audio: true }).then(async input => {
+        navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }).then(async input => {
             stream = input;
             if (stopped) { stop(); return; }
             audio = new Audio();
@@ -24,7 +24,7 @@ export function attachLevelMeter(root) {
                 analyser.getByteTimeDomainData(samples);
                 let sum = 0;
                 for (const sample of samples) sum += ((sample - 128) / 128) ** 2;
-                root.style.setProperty('--signal', Math.min(1, 6 * Math.sqrt(sum / samples.length)).toFixed(2));
+                root.style.setProperty('--signal', Math.min(1, 12 * Math.sqrt(sum / samples.length)).toFixed(2));
                 frame = requestAnimationFrame(update);
             }
             update();

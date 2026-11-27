@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseRupiah, ruleBasedParser, wakeWord } from '../../public/js/voice/rule-based-parser.js';
+import { parseRupiah, ruleBasedParser, wakeWord, accountChoice } from '../../public/js/voice/rule-based-parser.js';
 
 test('nominal rupiah mencakup angka, satuan, dan bilangan lisan', () => {
     for (const [text, value] of [
@@ -52,8 +52,18 @@ test('perubahan saldo mendukung nol dan jawaban bertahap', () => {
     const final = ruleBasedParser.parse('nol', { ...account, missing: 'amount' });
     assert.deepEqual(final.args, { account: 'BRI', account_id: undefined, amount: 0 });
     assert.deepEqual(ruleBasedParser.parse('ubah saldo BRI menjadi 25 ribu').args, { account: 'BRI', amount: 25000 });
+    assert.equal(ruleBasedParser.parse('ubah saldo di tunai').args.account, 'tunai');
+    assert.deepEqual(ruleBasedParser.parse('ubah saldo di go-pay jadi 40.000').args, { account: 'go-pay', amount: 40000 });
 });
 
+test('pilihan nomor mengacu urutan daftar dan menolak nomor ambigu', () => {
+    assert.deepEqual(accountChoice('saya pilih yang kedua ya', 8), { index: 1 });
+    assert.deepEqual(accountChoice('ambil nomor 3', 8), { index: 2 });
+    assert.deepEqual(accountChoice('ke-4', 8), { index: 3 });
+    assert.deepEqual(accountChoice('pilih yang kesepuluh', 8), { invalid: true });
+    assert.deepEqual(accountChoice('kedua atau ketiga', 8), { invalid: true });
+    assert.equal(accountChoice('empat puluh ribu', 8), null);
+});
 test('judul transaksi disimpan bersama nominal dan jawaban lanjutan', () => {
     assert.deepEqual(ruleBasedParser.parse('tambah pengeluaran makan siang 25 ribu dari akun Tunai').args,
         { type: 'expense', amount: 25000, description: 'makan siang', account: 'Tunai', category: null });

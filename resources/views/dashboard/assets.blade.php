@@ -156,7 +156,7 @@
                                 'investment' => '#10b981',
                                 'receivable' => '#f97316',
                             ];
-                            $grouped = $accounts->groupBy('type');
+                            $grouped = $accounts->groupBy(fn($account) => $account->type === 'ewallet' ? 'e-wallet' : $account->type);
                         @endphp
                         <div class="space-y-4">
                             @foreach ($typeOrder as $type)
@@ -292,7 +292,7 @@
                     <div style="position:relative;width:100%;height:200px;"><canvas id="accountChart"></canvas></div>
                     @if ($accounts->count())
                         <div class="mt-3 space-y-1.5">
-                            @foreach ($accounts->groupBy('type') as $type => $accs)
+                            @foreach ($accounts->groupBy(fn($account) => $account->type === 'ewallet' ? 'e-wallet' : $account->type) as $type => $accs)
                                 <div class="flex justify-between items-center text-xs">
                                     <div class="flex items-center gap-2">
                                         <div class="w-2.5 h-2.5 rounded-full"
@@ -906,7 +906,7 @@
                 'investment': 'Investasi',
                 'receivable': 'Piutang'
             };
-            @foreach ($accounts->groupBy('type') as $type => $accs)
+            @foreach ($accounts->groupBy(fn($account) => $account->type === 'ewallet' ? 'e-wallet' : $account->type) as $type => $accs)
                 labels.push('{{ $typeLabels[$type] ?? ucfirst($type) }}');
                 values.push({{ $accs->sum('balance') }});
                 colors.push(cmap['{{ $type }}'] || '#6b7280');

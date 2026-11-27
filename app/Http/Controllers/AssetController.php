@@ -42,7 +42,7 @@ class AssetController extends Controller
 
         $totalCash        = $accounts->where('type', 'cash')->sum('balance');
         $totalBank        = $accounts->where('type', 'bank')->sum('balance');
-        $totalWallet      = $accounts->where('type', 'e-wallet')->sum('balance');
+        $totalWallet      = $accounts->whereIn('type', ['e-wallet', 'ewallet'])->sum('balance');
         $totalInvestment  = $accounts->where('type', 'investment')->sum('balance');
         $totalReceivable  = $accounts->where('type', 'receivable')->sum('balance');
         $totalAllAccounts = $accounts->sum('balance');
@@ -194,7 +194,7 @@ class AssetController extends Controller
             'accounts' => [
                 'cash'       => (float) $accounts->where('type', 'cash')->sum('balance'),
                 'bank'       => (float) $accounts->where('type', 'bank')->sum('balance'),
-                'e_wallet'   => (float) $accounts->where('type', 'e-wallet')->sum('balance'),
+                'e_wallet'   => (float) $accounts->whereIn('type', ['e-wallet', 'ewallet'])->sum('balance'),
                 'investment' => (float) $accounts->where('type', 'investment')->sum('balance'),
                 'receivable' => (float) $accounts->where('type', 'receivable')->sum('balance'),
                 'total'      => (float) $accounts->sum('balance'),

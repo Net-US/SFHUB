@@ -74,7 +74,20 @@ function balanceAmount(text) {
 }
 
 function cleanAccount(text) {
-    return text.replace(/\b(?:saldo|saya|rekening|akun|berapa|sekarang|saat ini)\b/gi, '').replace(/\s+/g, ' ').trim();
+    return text.replace(/\b(?:saldo|saya|rekening|akun|berapa|sekarang|saat ini|di)\b/gi, '').replace(/\s+/g, ' ').trim();
+}
+
+export function accountChoice(text, count) {
+    const ordinals = ['pertama', 'kedua', 'ketiga', 'keempat', 'kelima', 'keenam', 'ketujuh', 'kedelapan', 'kesembilan', 'kesepuluh'];
+    const matches = [...text.toLowerCase().matchAll(/\b(pertama|kedua|ketiga|keempat|kelima|keenam|ketujuh|kedelapan|kesembilan|kesepuluh|nomor\s+\d+|ke[-\s]?\d+)\b/g)];
+    if (!matches.length) return null;
+    const positions = new Set(matches.map(match => {
+        const index = ordinals.indexOf(match[1]);
+        return index >= 0 ? index + 1 : Number(match[1].match(/\d+/)[0]);
+    }));
+    if (positions.size !== 1) return { invalid: true };
+    const position = [...positions][0];
+    return position >= 1 && position <= count ? { index: position - 1 } : { invalid: true };
 }
 
 // Strategies may also return a Promise. The widget only dispatches known intents.

@@ -10,9 +10,16 @@ use Illuminate\Support\Str;
 
 class VoiceAccounts
 {
+    public function forAssistant(User $user): Collection
+    {
+        return $this->accounts($user)->where('currency', 'IDR')->get(['id', 'name', 'type', 'currency', 'balance']);
+    }
+
     private function accounts(User $user)
     {
-        return FinanceAccount::where('user_id', $user->id)->where('is_active', true)->orderBy('name');
+        return FinanceAccount::where('user_id', $user->id)->where('is_active', true)
+            ->orderByRaw("CASE WHEN type = 'cash' THEN 0 WHEN type = 'bank' THEN 1 WHEN type IN ('e-wallet', 'ewallet') THEN 2 WHEN type = 'investment' THEN 3 ELSE 4 END")
+            ->orderBy('name')->orderBy('id');
     }
 
     private function matches(Collection $accounts, string $name): Collection
@@ -25,10 +32,52 @@ class VoiceAccounts
         if ($exact->isNotEmpty()) {
             return $exact;
         }
+        $compact = preg_replace('/[^\pL\pN]/u', '', $name);
+        if ($compact !== '') {
+            $normalized = $accounts->filter(fn ($account) =>
+                preg_replace('/[^\pL\pN]/u', '', Str::lower($account->name)) === $compact);
+            if ($normalized->isNotEmpty()) {
+                return $normalized;
+            }
+        }
         if (in_array($name, ['cash', 'kas', 'tunai', 'uang tunai'], true)) {
             return $accounts->where('type', 'cash');
         }
-        return $accounts->filter(fn ($a) => preg_match('/(?<![\pL\pN])'.preg_quote($name, '/').'(?![\pL\pN])/iu', $a->name));
+        $partial = $accounts->filter(fn ($a) => preg_match('/(?<![\pL\pN])'.preg_quote($name, '/').'(?![\pL\pN])/iu', $a->name));
+        if ($partial->isNotEmpty()) {
+            return $partial;
+        }
+
+        $words = collect(preg_split('/[^\pL\pN]+/u', $name, -1, PREG_SPLIT_NO_EMPTY))
+            ->reject(fn ($word) => in_array($word, ['bank', 'bang', 'rekening', 'akun', 'saldo', 'di', 'saya'], true));
+        if ($words->isEmpty()) {
+            return collect();
+        }
+        $scores = $accounts->mapWithKeys(function ($account) use ($words) {
+            $tokens = preg_split('/[^\pL\pN]+/u', Str::lower($account->name), -1, PREG_SPLIT_NO_EMPTY);
+            $score = 0;
+            foreach ($words as $word) {
+                $best = 0;
+                foreach ($tokens as $token) {
+                    $length = max(mb_strlen($word), mb_strlen($token));
+                    if ($length < 3) {
+                        $similarity = $word === $token ? 1 : 0;
+                    } else {
+                        $similarity = 1 - levenshtein($word, $token) / $length;
+                    }
+                    $best = max($best, $similarity);
+                }
+                if ($best < 0.8) {
+                    return [$account->id => 0];
+                }
+                $score += $best;
+            }
+            return [$account->id => $score / $words->count()];
+        });
+        $best = $scores->max();
+        return $best >= 0.8
+            ? $accounts->filter(fn ($account) => $scores[$account->id] >= $best - 0.05)
+            : collect();
     }
 
     public function choose(User $user, array $args): FinanceAccount|array
@@ -43,7 +92,7 @@ class VoiceAccounts
         return [
             'status' => 'choose_account',
             'message' => $choices->isEmpty() ? 'Tambahkan akun IDR aktif di Keuangan terlebih dahulu.'
-                : 'Akun mana yang dimaksud? Pilih di layar atau sebutkan namanya. Pilihannya antara lain '. $choices->take(4)->pluck('name')->implode(', ').'.',
+                : 'Akun mana yang ingin digunakan?',
             'accounts' => $choices->map(fn ($a) => ['id' => $a->id, 'label' => "{$a->name} · {$a->getTypeLabel()} (#{$a->id})"])->values(),
         ];
     }
@@ -59,6 +108,9 @@ class VoiceAccounts
             $matches = $this->matches($accounts, $name);
             if ($matches->isEmpty()) {
                 return ['status' => 'answer', 'message' => "Saya belum menemukan akun {$name}. Coba sebutkan nama akun, misalnya ".$accounts->first()->name.'.'];
+            }
+            if ($matches->count() > 1 && !in_array(Str::lower($name), ['cash', 'kas', 'tunai', 'uang tunai'], true)) {
+                return ['status' => 'answer', 'message' => "Nama {$name} cocok dengan beberapa akun: ".$matches->pluck('name')->implode(', ').'. Sebutkan nama akun yang lebih lengkap.'];
             }
             $selected = $selected->concat($matches);
         }

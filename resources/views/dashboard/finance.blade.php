@@ -252,7 +252,7 @@
                     @else
                         {{-- Group by type --}}
                         @php
-                            $grouped = $accounts->groupBy('type');
+                            $grouped = $accounts->groupBy(fn($account) => $account->type === 'ewallet' ? 'e-wallet' : $account->type);
                             $typeOrder = ['cash', 'bank', 'e-wallet', 'investment', 'receivable'];
                         @endphp
                         <div class="space-y-4">
@@ -460,7 +460,7 @@
                     </div>
                     {{-- legend --}}
                     <div class="mt-3 space-y-1">
-                        @foreach ($accounts->groupBy('type') as $type => $accs)
+                        @foreach ($accounts->groupBy(fn($account) => $account->type === 'ewallet' ? 'e-wallet' : $account->type) as $type => $accs)
                             <div class="flex justify-between text-xs">
                                 <span class="text-stone-500 dark:text-stone-400">
                                     {{ ['cash' => 'Cash', 'bank' => 'Bank', 'e-wallet' => 'E-Wallet', 'investment' => 'Investasi', 'receivable' => 'Piutang'][$type] ?? $type }}
@@ -1381,7 +1381,7 @@
                     investment: 'Investasi',
                     receivable: 'Piutang'
                 };
-                @foreach ($accounts->groupBy('type') as $type => $accs)
+                @foreach ($accounts->groupBy(fn($account) => $account->type === 'ewallet' ? 'e-wallet' : $account->type) as $type => $accs)
                     labels.push(nameMap['{{ $type }}'] || '{{ $type }}');
                     values.push({{ $accs->sum('balance') }});
                     bgColors.push(colorMap['{{ $type }}'] || '#6b7280');

@@ -4,12 +4,27 @@ namespace App\Http\Controllers;
 
 use App\Services\Voice\VoiceCommandService;
 use App\Services\Voice\VoiceAccounts;
+use App\Services\Voice\OllamaCommandParser;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class VoiceCommandController extends Controller
 {
     public function __construct(private VoiceCommandService $commands) {}
+
+    public function interpret(Request $request, OllamaCommandParser $parser): JsonResponse
+    {
+        $data = $request->validate([
+            'utterance' => 'required|string|max:300',
+            'context' => 'sometimes|array',
+            'context.missing' => 'nullable|string|in:amount,account,description',
+            'context.intent' => 'nullable|string|max:50',
+            'context.args' => 'nullable|array',
+            'context.transactionId' => 'nullable|integer|min:1',
+        ]);
+        $result = $parser->parse($request->user(), $data['utterance'], $data['context'] ?? []);
+        return response()->json(['available' => (bool) $result, 'command' => $result]);
+    }
 
     public function preview(Request $request, VoiceAccounts $accounts): JsonResponse
     {
