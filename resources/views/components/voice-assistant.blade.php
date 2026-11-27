@@ -38,4 +38,4 @@
         <i class="fa-solid fa-microphone" aria-hidden="true"></i> EI
     </button>
 </aside>
-<script type="module" src="{{ asset('js/voice/assistant.js') }}"></script>
+<script type="module" src="{{ asset('js/voice/assistant.js') }}?v={{ filemtime(public_path('js/voice/assistant.js')) }}"></script>

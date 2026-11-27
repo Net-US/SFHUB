@@ -146,13 +146,21 @@ export function mountAssistant(root, parser = ruleBasedParser) {
         }
     }
 
-    async function post(endpoint, data) {
-        const response = await fetch(root.dataset[endpoint], {
+    async function post(endpoint, data, timeoutMs = 0) {
+        const controller = timeoutMs ? new AbortController() : null;
+        const timeout = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+        let response;
+        try {
+            response = await fetch(root.dataset[endpoint], {
             method: 'POST', credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json', Accept: 'application/json',
                 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content },
+            signal: controller?.signal,
             body: JSON.stringify(data),
-        });
+            });
+        } finally {
+            if (timeout) clearTimeout(timeout);
+        }
         const body = await response.json().catch(() => ({}));
         if (!response.ok) {
             const errors = {
@@ -232,10 +240,16 @@ export function mountAssistant(root, parser = ruleBasedParser) {
     }
 
     async function interpretWithOllama(text) {
-        const context = { ...partial, transactionId };
-        delete context.accounts;
-        const result = await post('interpret', { utterance: text, context });
-        return result.available ? result.command : null;
+        try {
+            const context = { ...partial, transactionId };
+            delete context.accounts;
+            const result = await post('interpret', { utterance: text, context }, 4500);
+            return result.available ? result.command : null;
+        } catch {
+            // The assistant must remain usable even while a local model is cold
+            // or overloaded. The rule parser below will still answer.
+            return null;
+        }
     }
 
     async function run(text, fromMic = false, selection = null, alternatives = []) {
@@ -264,7 +278,8 @@ export function mountAssistant(root, parser = ruleBasedParser) {
             // Confirmation must never queue behind a local LLM response. It is
             // intentionally rule-based, exact, and still validated server-side.
             const directIntents = ['confirm', 'cancel', 'hello', 'help', 'open'];
-            let command = selection || (directIntents.includes(deterministic.intent) ? deterministic : null)
+            const isContextReply = Boolean(partial && deterministic.intent !== 'unknown');
+            let command = selection || (directIntents.includes(deterministic.intent) || isContextReply ? deterministic : null)
                 || await interpretWithOllama(text) || deterministic;
             if (command.intent === 'unknown' && !draft && !partial) {
                 for (const alternative of alternatives.slice(1)) {
